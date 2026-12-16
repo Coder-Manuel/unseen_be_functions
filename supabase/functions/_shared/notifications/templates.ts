@@ -143,6 +143,30 @@ export function renderNotification(
         timeSensitive: false,
       };
 
+    case NotifType.missionExpired:
+      return {
+        title: "Live check expired",
+        body: data.refund_due === "true"
+          ? `No guide took your live check in time. Your refund${
+            amount ? ` of ${amount}` : ""
+          } will be scheduled.`
+          : "No guide took your live check in time, so it was closed.",
+        channelId: "mission_updates",
+        ttlSec: 6 * HOUR,
+        timeSensitive: false,
+      };
+
+    case NotifType.newMissionNearby:
+      return {
+        title: amount ? `New live check · ${amount}` : "New live check nearby",
+        body: `A ${length ? `${length} ` : ""}live check${
+          at(data.address)
+        } is open. Tap to take it.`,
+        channelId: "live_alerts",
+        ttlSec: HOUR,
+        timeSensitive: true,
+      };
+
     default:
       return null;
   }
