@@ -11,4 +11,6 @@ export enum NotifType {
     missionDeclined = "MISSION_DECLINED",
     missionReleased = "MISSION_RELEASED",
     paymentExpired = "PAYMENT_EXPIRED",
+    missionExpired = "MISSION_EXPIRED",
+    newMissionNearby = "NEW_MISSION_NEARBY",
 }

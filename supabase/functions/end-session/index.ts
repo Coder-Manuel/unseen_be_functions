@@ -3,8 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import { RoomServiceClient } from "livekit-server-sdk";
 import { ClientAuthMiddleware } from "shared";
 
-// The guide ends the live check for both sides. Leaving the room alone used
-// to leave the viewer waiting on a guide who was never coming back.
+// Either participant ends the live check for both sides. Leaving the room
+// alone used to keep the session running, so the other side kept waiting and
+// the viewer could rejoin a live check they had ended.
 //
 // Same path as time running out (expire_live_rooms): the session goes to
 // `ending` and the room is deleted, so the viewer's app closes on the
@@ -26,6 +27,7 @@ Deno.serve((r) =>
       .select(
         `
         id,
+        client:profiles!missions_client_id_fkey (user_id),
         scout:profiles!missions_scout_id_fkey (user_id)
         `,
       )
@@ -38,9 +40,12 @@ Deno.serve((r) =>
     }
 
     const scout = Array.isArray(mission.scout) ? mission.scout[0] : mission.scout;
-    if (authUser.id !== scout?.user_id) {
+    const client = Array.isArray(mission.client)
+      ? mission.client[0]
+      : mission.client;
+    if (authUser.id !== scout?.user_id && authUser.id !== client?.user_id) {
       return Response.json(
-        { error: "Only the guide can end this live check" },
+        { error: "Only the guide or the viewer can end this live check" },
         { status: 403 },
       );
     }
