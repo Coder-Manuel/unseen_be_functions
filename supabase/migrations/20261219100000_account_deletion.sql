@@ -1,7 +1,8 @@
 -- Account deletion with a 30-day grace period (App Store 5.1.1(v), Google
 -- Play account deletion policy).
---   request_account_deletion: records the request. The account stays usable
---   for the 30 days and the app shows a banner with a way to keep it.
+--   request_account_deletion: records the request, and the optional reason
+--   in account_deletion_reasons, which outlives the account. The account
+--   stays usable for the 30 days and the app shows a banner to keep it.
 --   restore_account: cancels the request; true when there was one.
 --   dispatch_account_purges (daily cron): calls the purge-account function,
 --   which deletes storage files, public.users and auth.users. Storage can't
@@ -14,7 +15,19 @@
 alter table public.users
   add column if not exists deletion_requested_at timestamptz;
 
-create or replace function public.request_account_deletion()
+create table if not exists public.account_deletion_reasons (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid references public.users (id) on delete set null,
+  reason     text not null check (char_length(reason) <= 1000),
+  created_at timestamptz not null default now()
+);
+
+alter table public.account_deletion_reasons enable row level security;
+
+drop function if exists public.request_account_deletion();
+create or replace function public.request_account_deletion(
+  p_reason text default null
+)
 returns void
 language plpgsql
 security definer
@@ -29,6 +42,11 @@ begin
   set deletion_requested_at = now()
   where id = auth.uid()
     and deletion_requested_at is null;
+
+  if found and nullif(trim(p_reason), '') is not null then
+    insert into public.account_deletion_reasons (user_id, reason)
+    values (auth.uid(), trim(p_reason));
+  end if;
 end;
 $function$;
 
@@ -102,9 +120,9 @@ begin
 end;
 $function$;
 
-revoke execute on function public.request_account_deletion() from public, anon;
+revoke execute on function public.request_account_deletion(text) from public, anon;
 revoke execute on function public.restore_account() from public, anon;
-grant execute on function public.request_account_deletion() to authenticated;
+grant execute on function public.request_account_deletion(text) to authenticated;
 grant execute on function public.restore_account() to authenticated;
 revoke execute on function public.dispatch_account_purges()
   from public, anon, authenticated;
