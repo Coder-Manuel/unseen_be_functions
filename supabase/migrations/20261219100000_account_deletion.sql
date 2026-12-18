@@ -1,7 +1,8 @@
 -- Account deletion with a 30-day grace period (App Store 5.1.1(v), Google
 -- Play account deletion policy).
 --   request_account_deletion: hides the account straight away.
---   restore_account: cancels it while the 30 days are running.
+--   restore_account: cancels it while the 30 days are running. The app calls
+--   it on every log-in; it returns true only when it restored the account.
 --   dispatch_account_purges (daily cron): calls the purge-account function,
 --   which deletes storage files, public.users and auth.users. Storage can't
 --   be cleared from SQL (storage.protect_delete), hence the function.
@@ -52,8 +53,9 @@ begin
 end;
 $function$;
 
-create or replace function public.restore_account()
-returns void
+drop function if exists public.restore_account();
+create function public.restore_account()
+returns boolean
 language plpgsql
 security definer
 set search_path to 'public'
@@ -73,7 +75,9 @@ begin
     set status = 'active'
     where user_id = v_uid
       and status = 'inactive';
+    return true;
   end if;
+  return false;
 end;
 $function$;
 
