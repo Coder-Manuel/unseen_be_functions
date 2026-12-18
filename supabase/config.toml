@@ -459,6 +459,14 @@ entrypoint = "./functions/end-livekit-room/index.ts"
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/end-livekit-room/*.html" ]
 
+[functions.purge-account]
+enabled = true
+# Called by the database (pg_net) with an UNSEEN_FN_KEY-signed token, not a
+# Supabase user JWT; ServiceAuthMiddleware verifies it.
+verify_jwt = false
+import_map = "./functions/purge-account/deno.json"
+entrypoint = "./functions/purge-account/index.ts"
+
 [functions.mpesa-stk-push]
 enabled = true
 verify_jwt = true
