@@ -10,7 +10,7 @@ The Supabase backend for Zuru: the Postgres schema, row-level security, database
 
 **Stack:** Supabase (Postgres 17, Auth, Storage, Realtime, `pg_cron`, `pg_net`, Vault, PostGIS), Edge Functions on Deno, LiveKit for streaming, M-Pesa Daraja and IntaSend for payments, Firebase Cloud Messaging for push.
 
-> There is a single hosted project, `unseen`, and it is **production**. There's no hosted staging yet, so develop against the local stack and treat every remote command (`db push`, `functions deploy`, `secrets set`) as a production change.
+> The hosted project `unseen` is **staging**. Production is a separate project, set up from this repo with [docs/production-setup.md](docs/production-setup.md). Check which project you're linked to before any remote command (`db push`, `functions deploy`, `secrets set`).
 
 ## Prerequisites
 
@@ -103,8 +103,9 @@ Without them, notifications, payouts and session expiry log a warning and do not
 supabase/
 ├── config.toml                 Local stack settings and per-function config
 ├── migrations/                 Schema history, applied in filename order
-│   ├── 20261017000000_initial_migration.sql   Baseline: the schema before the first tracked migration
+│   ├── 20261218000000_production_baseline.sql   Baseline: the whole schema as of 2026-12-19
 │   └── <timestamp>_<name>.sql
+├── migrations_archive/         Migrations the baseline replaced, for reference (not applied)
 └── functions/
     ├── _shared/                Code shared by functions, imported as "shared"
     │   ├── jwt/                Client (user JWT) and service auth middleware
@@ -169,11 +170,7 @@ supabase secrets set NAME=value
 
 Run `supabase migration list --remote` first to compare the local and remote history. `db push` applies only the migrations the remote doesn't have yet.
 
-> **One-time step for the baseline.** `20261017000000_initial_migration.sql` describes a schema that production already has. Before the first `db push` after it lands, mark it as applied, or the push will refuse:
->
-> ```bash
-> supabase migration repair --status applied 20261017000000
-> ```
+> **One-time step for the baseline.** Staging already has everything in `20261218000000_production_baseline.sql`. Before the first `db push` to staging after it lands, fix staging's history with the commands in step 8 of [docs/production-setup.md](docs/production-setup.md).
 
 ## Contributing
 
